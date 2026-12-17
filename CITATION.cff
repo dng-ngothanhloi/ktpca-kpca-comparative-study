@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below. Prefer the IEEE Access article once the DOI is assigned."
+title: "Dimensionality reduction performance of optimised kernel-based methods: a comparative study"
+abstract: >-
+  Governed R and Python implementations of Kernel PCA (observation-space)
+  and Kernel-based Transform PCA (variable-space) for intrinsic
+  dimensionality-reduction evaluation. Kernels, CEV thresholds, train-only
+  scaling, and rho-squared estimation are fixed; they are not a tuning surface.
+authors:
+  - family-names: Do
+    given-names: Van Thanh
+    affiliation: "Duy Tan University, Da Nang, Vietnam"
+
+  - family-names: Ngo
+    given-names: Thanh Loi
+    affiliation: "Duy Tan University, Da Nang, Vietnam"
+    email: loint@bap.jp
+
+license: MIT
+keywords:
+  - kernel PCA
+  - KTPCA
+  - dimensionality reduction
+  - multivariate time series
+  - reproducible research
+repository-code: "https://github.com/dng-ngothanhloi/ktpca-kpca-comparative-study"
+version: "1.0.0"
+date-released: "2026-10-19"
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Do
+      given-names: Van Thanh
+
+    - family-names: Ngo
+      given-names: Thanh Loi
+  title: "Dimensionality reduction performance of optimised kernel-based methods: a comparative study"
+  journal: "IEEE Access"
+  year: 2026
+  notes: "IEEE Access manuscript dated 2026-10-19."
