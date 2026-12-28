@@ -1,3 +1,17 @@
+# Author: Loi Ngo Thanh
+# Task:
+#   Create run directories and write experiment artifacts: JSON metadata,
+#   projected scores, summary tables, eigenvalues, and variance workbooks.
+#
+# Reads:  none. Callers pass in-memory objects and destination paths.
+# Writes: artifacts/r_paperA/{run_id}/ and nested dataset/method folders:
+#         eigenvalues.csv, eigenvalues_full.csv, variance.xlsx,
+#         variance_full.xlsx, cer_to_d.json, kernel_meta.json,
+#         projected_data.csv, PCA_result_*.xlsx,
+#         KPCA_kernel_result_*.xlsx, KTPCA_kernel_result_*.xlsx,
+#         intrinsic_metrics.json, intrinsic_DR_summary_*.csv,
+#         rho2_metadata_*.json.
+
 ensure_dir <- function(path) {
   if (!dir.exists(path)) dir.create(path, recursive = TRUE)
 }
@@ -89,11 +103,11 @@ save_variance_xlsx <- function(eigvals, path) {
 }
 
 save_kernel_spectrum_artifacts <- function(out_dir, eigvals_stored, kernel_meta,
-                                           cpv_map, eigvals_full = NULL) {
+                                           cer_map, eigvals_full = NULL) {
   ensure_dir(out_dir)
   save_eigenvalues_csv(eigvals_stored, file.path(out_dir, "eigenvalues.csv"))
   save_variance_xlsx(eigvals_stored, file.path(out_dir, "variance.xlsx"))
-  save_json(cpv_map, file.path(out_dir, "cpv_to_d.json"))
+  save_json(cer_map, file.path(out_dir, "cer_to_d.json"))
   save_json(kernel_meta, file.path(out_dir, "kernel_meta.json"))
   if (!is.null(eigvals_full) && length(eigvals_full) > 0) {
     save_eigenvalues_csv(eigvals_full, file.path(out_dir, "eigenvalues_full.csv"))

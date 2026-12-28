@@ -1,3 +1,14 @@
+# Author: Loi Ngo Thanh
+# Task:
+#   Compute intrinsic DR metrics on the train prefix: MDS stress, RV
+#   coefficient, Spearman and Pearson distance correlation, and
+#   trustworthiness. Large datasets use a cached random subsample.
+#
+# Reads:  artifacts/subsample_indices/{dataset}_n{n}_size{size}_seed{seed}.json
+#         when that file already exists.
+# Writes: the same JSON index file when a large-scale subsample is drawn
+#         for the first time.
+
 compute_mds_stress <- function(X, Z) {
   dX <- as.vector(dist(X, method = "euclidean"))
   dZ <- as.vector(dist(Z, method = "euclidean"))

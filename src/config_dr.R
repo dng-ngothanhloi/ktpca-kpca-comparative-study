@@ -1,11 +1,20 @@
+# Author: Loi Ngo Thanh
 # =============================================================================
 # config_dr.R — Shared Configuration for KPCA & KTPCA Pipelines
 # Version: 2.0 | REQ-01
+#
+# Task:
+#   Single source of datasets, kernel rules, CER thresholds, rho^2 estimator,
+#   scaling, split ratio, and intrinsic-metric settings for the src/ tree.
+#
+# Reads:  none. Dataset paths are declared here; files are opened later by
+#         data/load.R and preprocessing/split_scale.R.
+# Writes: none.
 # =============================================================================
 
 # PerformanceBenchmark_HamNhan.R sets DR_CONFIG_LOCKED before sourcing a
 # pipeline so this file does not overwrite the benchmark's DATASETS,
-# CEV_LIST, or OUTPUT_BASE_DIR. A normal run leaves the flag unset.
+# CER_LIST, or OUTPUT_BASE_DIR. A normal run leaves the flag unset.
 if (!(exists("DR_CONFIG_LOCKED", envir = .GlobalEnv, inherits = FALSE) &&
       isTRUE(get("DR_CONFIG_LOCKED", envir = .GlobalEnv)))) {
 
@@ -14,11 +23,11 @@ OUTPUT_BASE_DIR <- "artifacts/r_paperA"
 
 # ── Pipeline parameters ────────────────────────────────────────────────────────
 TRAIN_RATIO        <- 0.90
-CEV_LIST           <- c(0.75, 0.95)
+CER_LIST           <- c(0.75, 0.95)
 KERNEL_IDS         <- c("PL1", "PL2", "PL3", "GA1", "GA2", "GA3")
 INTRINSIC_SCOPE    <- "train_prefix"
 # KPCA spectrum. eigen() is always the full dense m x m spectrum.
-# "bounded_by_features": keep K_max = min(m-1, p)
+# "bounded_by_features": keep K_max = min(m-1, n)
 # "full_spectrum": keep every eigenvalue returned by that decomposition
 SPECTRUM_POLICY    <- "bounded_by_features"
 EIGEN_SOLVER       <- "dense"

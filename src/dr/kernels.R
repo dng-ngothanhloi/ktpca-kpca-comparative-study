@@ -1,8 +1,26 @@
+# Author: Loi Ngo Thanh
+# Task:
+#   Estimate rho^2 from the mean 1-NN squared distance, then build the
+#   governed polynomial (PL1-PL3) and Gaussian (GA1-GA3) kernels used by
+#   KPCA and KTPCA. KERNEL_IDS may restrict the set.
+#
+# Algorithm libraries:
+#   Calls use package::function.
+#   stats::dist         Euclidean pairwise distances for the 1-NN rho^2
+#                       estimator. stats is attached by default; the
+#                       prefix still names the package.
+#   kernlab::rbfdot     Gaussian kernel, sigma = 1 / (2 * scale * rho^2).
+#   kernlab::polydot    polynomial kernel (degree, gamma, coef0).
+#                       kernlab is attached by load_r_modules.R.
+#
+# Reads:  none.
+# Writes: none.
+
 rho2_1nn <- function(mat) {
   mat <- as.matrix(mat)
   n <- nrow(mat)
   if (n < 2) stop("[rho2_1nn] Need at least 2 rows, got ", n)
-  D2 <- as.matrix(dist(mat, method = "euclidean"))^2
+  D2 <- as.matrix(stats::dist(mat, method = "euclidean"))^2
   diag(D2) <- Inf
   mean(apply(D2, 1, min))
 }

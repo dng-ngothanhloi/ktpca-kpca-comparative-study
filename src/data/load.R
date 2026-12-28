@@ -1,3 +1,15 @@
+# Author: Loi Ngo Thanh
+# Task:
+#   Read one dataset table and extract the numeric feature matrix plus target.
+#   RDS is the fast path used by the benchmark; csv and xlsx stay available
+#   for the governed files.
+#
+# Reads:  the path given by the caller, typically:
+#         data/NEW_WAY/*.xlsx
+#         artifacts/benchmark_hamnhan/matrices/*.rds
+#         artifacts/benchmark_hamnhan/matrices_random/*.rds
+# Writes: none.
+#
 #' Read a dataset table. RDS is the fast path used by the benchmark;
 #' csv and xlsx stay available for the governed files.
 load_dataset_table <- function(path) {

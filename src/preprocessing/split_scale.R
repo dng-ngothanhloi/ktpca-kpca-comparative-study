@@ -1,3 +1,13 @@
+# Author: Loi Ngo Thanh
+# Task:
+#   Load one configured dataset, take a prefix train/test split with no
+#   shuffle, fit scaling on the train block only, and apply that fit to
+#   train and test. KTPCA then column-centers the scaled matrices.
+#
+# Reads:  ds$path from config_dr.R, via load_dataset_table() in data/load.R.
+#         Missing files are skipped; this module does not write artifacts.
+# Writes: none.
+#
 #' Prefix split. Train-only fit of scaling. No shuffle.
 temporal_split <- function(X, y, train_ratio = TRAIN_RATIO) {
   m <- nrow(X)

@@ -1,3 +1,21 @@
+# Author: Loi Ngo Thanh
+# Task:
+#   Fit KPCA on observations (rows): build the m x m kernel, double-center
+#   it as HKH, solve the dense eigenproblem, and project train and test
+#   scores. SPECTRUM_POLICY decides how many components are stored.
+#
+# Algorithm libraries:
+#   Calls use package::function.
+#   kernlab::kernelMatrix
+#                 observation-space Gram matrix K(x_i, x_j).
+#                 Package is installed separately and attached by
+#                 load_r_modules.R via library(kernlab).
+#   base::eigen   dense symmetric eigenproblem of Kc / m (LAPACK).
+#                 No library() call is required; base is always loaded.
+#
+# Reads:  none.
+# Writes: none.
+
 center_kernel_matrix <- function(km) {
   m <- nrow(km)
   t(t(km - colSums(km) / m) - rowSums(km) / m) + sum(km) / m^2
@@ -44,7 +62,7 @@ kpca_full_spectrum_audit <- function(X, kernel_obj, m) {
   }
   km <- kernlab::kernelMatrix(kernel_obj, X)
   kc <- center_kernel_matrix(km)
-  vals_over_m <- eigen(kc / m, symmetric = TRUE, only.values = TRUE)$values
+  vals_over_m <- base::eigen(kc / m, symmetric = TRUE, only.values = TRUE)$values
   eigvals_full <- sort(as.numeric(vals_over_m) * m, decreasing = TRUE)
   list(
     eigvals_full = eigvals_full,
@@ -61,7 +79,7 @@ fit_kpca_kernel_eigen <- function(X_train_scaled, kernel_obj) {
   list(
     km = km,
     kc = kc,
-    eig = eigen(kc / m_train, symmetric = TRUE),
+    eig = base::eigen(kc / m_train, symmetric = TRUE),
     m_train = m_train
   )
 }

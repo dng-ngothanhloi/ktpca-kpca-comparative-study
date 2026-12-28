@@ -1,6 +1,12 @@
+# Author: Loi Ngo Thanh
 # =============================================================================
 # PerformanceBenchmark_HamNhan.R
 # Runtime and peak-memory benchmark for PCA, KPCA, and KTPCA.
+#
+# Task:
+#   Build benchmark matrices, call the existing PCA / KPCA / KTPCA runners,
+#   record SVD or kernel-eigen runtime and peak memory, and compare PL1
+#   scores with PCA.
 #
 # Run from the project root:
 #   source("src/PerformanceBenchmark_HamNhan.R")
@@ -15,11 +21,28 @@
 # m = 5000, 7000, 9000 and the feature grids at l = 64, 89, 115 are large:
 # KPCA eigen is O(m^3) and KTPCA eigen is O(p^3). Call the benchmark
 # functions explicitly. Each call uses the current runners
-# (experiment_pca.R, experiment_kpca.R, experiment_ktpca.R), CEV 0.95,
+# (experiment_pca.R, experiment_kpca.R, experiment_ktpca.R), CER 0.95,
 # kernels PL1 and GA1, and turns intrinsic metrics off.
 #
 # Matrices are saved as uncompressed RDS. The pipelines read that format
 # directly, so the benchmark does not rewrite them as csv.
+#
+# Reads:  data/NEW_WAY/SC.xlsx when BENCH_DATA_SOURCE = "set10"
+#         artifacts/benchmark_hamnhan/matrices/manifest.rds
+#         artifacts/benchmark_hamnhan/matrices_random/manifest.rds
+#         artifacts/benchmark_hamnhan/runs/{dataset}/{pca,kpca,ktpca}/
+#           intrinsic_DR_summary_*.csv
+#           {dataset}/{PCA|KPCA|KTPCA}/.../cer_0.95/projected_data.csv
+#           {dataset}/{PCA|KPCA|KTPCA}/.../eigenvalues.csv
+# Writes: artifacts/benchmark_hamnhan/matrices/*.rds
+#         artifacts/benchmark_hamnhan/matrices/manifest.rds
+#         artifacts/benchmark_hamnhan/matrices/manifest.csv
+#         artifacts/benchmark_hamnhan/matrices_random/*.rds
+#         artifacts/benchmark_hamnhan/matrices_random/manifest.rds
+#         artifacts/benchmark_hamnhan/matrices_random/manifest.csv
+#         artifacts/benchmark_hamnhan/runs/{dataset}/{pca,kpca,ktpca}/...
+#         artifacts/benchmark_hamnhan/benchmark_stages_{pca,kpca,ktpca}.csv
+#         artifacts/benchmark_hamnhan/compare_pl1_pca_kpca_ktpca.csv
 # =============================================================================
 
 # "random" : N(0,1) matrices. Volumes:
@@ -409,7 +432,7 @@ install_stage_timers <- function(bucket, kernel_ids) {
       list(
         mu = mu,
         Xc = Xc,
-        sv = svd(Xc, nu = rank_max, nv = rank_max)
+        sv = base::svd(Xc, nu = rank_max, nv = rank_max)
       )
     }, X_train_scaled, X_test_scaled)
     note(meas, "pca_svd", "PCA")
@@ -446,7 +469,7 @@ restore_stage_timers <- function(orig) {
   assign("fit_ktpca_kernel_eigen", orig$fit_ktpca_kernel_eigen, envir = .GlobalEnv)
 }
 
-#' Run one current experiment function at CEV 0.95 on a single dataset entry.
+#' Run one current experiment function at CER 0.95 on a single dataset entry.
 #' Intrinsic metrics are off. KERNEL_IDS is restricted to BENCH_KERNELS.
 #' collect_stages = TRUE times the SVD or kernel-eigen call from this file.
 run_governed_pipeline <- function(runner, ds, method, collect_stages = FALSE) {
@@ -454,7 +477,7 @@ run_governed_pipeline <- function(runner, ds, method, collect_stages = FALSE) {
   if (!is.function(runner)) stop("runner must be an experiment function.")
   saved <- list(
     DR_CONFIG_LOCKED = get0("DR_CONFIG_LOCKED", envir = .GlobalEnv, ifnotfound = NULL),
-    CEV_LIST = get0("CEV_LIST", envir = .GlobalEnv, ifnotfound = NULL),
+    CER_LIST = get0("CER_LIST", envir = .GlobalEnv, ifnotfound = NULL),
     KERNEL_IDS = get0("KERNEL_IDS", envir = .GlobalEnv, ifnotfound = NULL),
     RUN_INTRINSIC_METRICS = get0("RUN_INTRINSIC_METRICS", envir = .GlobalEnv, ifnotfound = NULL)
   )
@@ -472,7 +495,7 @@ run_governed_pipeline <- function(runner, ds, method, collect_stages = FALSE) {
   run_base <- file.path(BENCH_ROOT, "runs", ds$id, tolower(method))
   run_dir <- build_run_dir(run_base)
   assign("DR_CONFIG_LOCKED", TRUE, envir = .GlobalEnv)
-  assign("CEV_LIST", 0.95, envir = .GlobalEnv)
+  assign("CER_LIST", 0.95, envir = .GlobalEnv)
   assign("KERNEL_IDS", BENCH_KERNELS, envir = .GlobalEnv)
   assign("RUN_INTRINSIC_METRICS", FALSE, envir = .GlobalEnv)
   out <- runner(datasets = list(ds), run_dir = run_dir)
@@ -492,11 +515,11 @@ blank_benchmark_row <- function(m_sample, n_features) {
   row <- list(
     m_sample = as.integer(m_sample),
     n_features = as.integer(n_features),
-    d_CEV_0.95 = NA_integer_
+    d_CER_0.95 = NA_integer_
   )
   for (kernel_id in BENCH_KERNELS) {
     if (kernel_id != "PL1") {
-      row[[paste0("d_", kernel_id, "_CEV_0.95")]] <- NA_integer_
+      row[[paste0("d_", kernel_id, "_CER_0.95")]] <- NA_integer_
     }
     row[[paste0(kernel_id, "_Runtime")]] <- NA_real_
     row[[paste0(kernel_id, "_Peak_Memory")]] <- NA_real_
@@ -504,15 +527,15 @@ blank_benchmark_row <- function(m_sample, n_features) {
   row
 }
 
-#' d at CEV 0.95 for one kernel short name in a pipeline summary.
-d_at_cev_095 <- function(cev_rows, kernel_short) {
-  hit <- cev_rows[cev_rows$kernel == kernel_short, , drop = FALSE]
+#' d at CER 0.95 for one kernel short name in a pipeline summary.
+d_at_cer_095 <- function(cer_rows, kernel_short) {
+  hit <- cer_rows[cer_rows$kernel == kernel_short, , drop = FALSE]
   if (nrow(hit) < 1) return(NA_integer_)
   as.integer(hit$n_components_keep[1])
 }
 
-#' One wide row: d at CEV 0.95, and SVD or kernel-eigen runtime / peak memory.
-#' `d_CEV_0.95` is PL1 (or the PCA SVD). Other kernels have `d_<kernel>_CEV_0.95`.
+#' One wide row: d at CER 0.95, and SVD or kernel-eigen runtime / peak memory.
+#' `d_CER_0.95` is PL1 (or the PCA SVD). Other kernels have `d_<kernel>_CER_0.95`.
 #' `stages` is the list recorded by install_stage_timers.
 benchmark_row_from_run <- function(case, run_dir, method, stages) {
   method_key <- tolower(method)
@@ -521,7 +544,7 @@ benchmark_row_from_run <- function(case, run_dir, method, stages) {
     stringsAsFactors = FALSE
   )
   row <- blank_benchmark_row(case$m_sample, case$n_features)
-  cev_rows <- summary_df[abs(summary_df$cev - 0.95) < 1e-8, , drop = FALSE]
+  cer_rows <- summary_df[abs(summary_df$cer - 0.95) < 1e-8, , drop = FALSE]
   stage_match <- function(stage, kernel_id = NULL) {
     Filter(function(item) {
       identical(item$stage, stage) &&
@@ -531,7 +554,7 @@ benchmark_row_from_run <- function(case, run_dir, method, stages) {
 
   if (method == "PCA") {
     hit <- stage_match("pca_svd")
-    row$d_CEV_0.95 <- d_at_cev_095(cev_rows, "PCA")
+    row$d_CER_0.95 <- d_at_cer_095(cer_rows, "PCA")
     if (length(hit) >= 1L) {
       row$PL1_Runtime <- hit[[1L]]$runtime_s
       row$PL1_Peak_Memory <- hit[[1L]]$peak_memory_mib
@@ -540,11 +563,11 @@ benchmark_row_from_run <- function(case, run_dir, method, stages) {
   }
 
   for (kernel_id in BENCH_KERNELS) {
-    d_value <- d_at_cev_095(cev_rows, kernel_short_name(kernel_id, case$group))
+    d_value <- d_at_cer_095(cer_rows, kernel_short_name(kernel_id, case$group))
     if (kernel_id == "PL1") {
-      row$d_CEV_0.95 <- d_value
+      row$d_CER_0.95 <- d_value
     } else {
-      row[[paste0("d_", kernel_id, "_CEV_0.95")]] <- d_value
+      row[[paste0("d_", kernel_id, "_CER_0.95")]] <- d_value
     }
   }
   for (kernel_id in BENCH_KERNELS) {
@@ -682,9 +705,9 @@ compare_pca_kpca_ktpca <- function(m_sample = 200L, n_features = 20L) {
     KTPCA = run_governed_pipeline(run_ktpca_experiment, case, "KTPCA")
   )
   pl1_short <- kernel_short_name("PL1", case$group)
-  pca_proj <- file.path(dirs$PCA, case$id, "PCA", "PCA", "cev_0.95", "projected_data.csv")
-  kpca_proj <- file.path(dirs$KPCA, case$id, "KPCA", pl1_short, "cev_0.95", "projected_data.csv")
-  ktpca_proj <- file.path(dirs$KTPCA, case$id, "KTPCA", pl1_short, "cev_0.95", "projected_data.csv")
+  pca_proj <- file.path(dirs$PCA, case$id, "PCA", "PCA", "cer_0.95", "projected_data.csv")
+  kpca_proj <- file.path(dirs$KPCA, case$id, "KPCA", pl1_short, "cer_0.95", "projected_data.csv")
+  ktpca_proj <- file.path(dirs$KTPCA, case$id, "KTPCA", pl1_short, "cer_0.95", "projected_data.csv")
   pca_z <- read_train_scores(pca_proj)
   kpca_z <- read_train_scores(kpca_proj)
   ktpca_z <- read_train_scores(ktpca_proj)

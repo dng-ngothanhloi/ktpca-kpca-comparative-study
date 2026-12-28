@@ -1,3 +1,11 @@
+# Author: Loi Ngo Thanh
+# Task:
+#   Shared helpers for the KPCA and KTPCA runners: rho^2 metadata records
+#   and the polynomial gamma used in kernel_meta.json.
+#
+# Reads:  none.
+# Writes: none.
+
 make_rho2_record <- function(prep, method, rho2_raw, rho2_base,
                              epsilon_floor_applied) {
   list(

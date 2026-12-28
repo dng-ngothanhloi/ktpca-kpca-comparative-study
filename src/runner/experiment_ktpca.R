@@ -1,5 +1,21 @@
-# Tier1 KTPCA. Load the module tree if this file is the entry point.
-# Folder name may be r-src or src. Run from the project root (data/ lives there).
+# Author: Loi Ngo Thanh
+# Task:
+#   Run the Tier 1 KTPCA experiment on the configured datasets: load, split,
+#   scale, column-center, estimate rho^2 on columns, fit each governed kernel,
+#   select d by CER, compute intrinsic metrics, and write the run artifacts.
+#   Loads the module tree if this file is the entry point.
+#   Folder name may be r-src or src. Run from the project root (data/ lives there).
+#
+# Reads:  data/NEW_WAY/*.xlsx listed in config_dr.R (or benchmark RDS paths).
+#         artifacts/subsample_indices/*.json when large-scale metrics reuse a cache.
+# Writes: artifacts/r_paperA/{run_id}/intrinsic_DR_summary_ktpca.csv
+#         artifacts/r_paperA/{run_id}/rho2_metadata_ktpca.json
+#         artifacts/r_paperA/{run_id}/{dataset}/KTPCA/{kernel}/
+#           eigenvalues.csv, variance.xlsx, kernel_meta.json, cer_to_d.json,
+#           eigenvalues_full.csv, variance_full.xlsx,
+#           KTPCA_kernel_result_{dataset}_{kernel}.xlsx
+#           cer_{tau}/projected_data.csv, cer_{tau}/intrinsic_metrics.json
+#         artifacts/subsample_indices/*.json on first large-scale subsample.
 if (!exists(".r_src_root", envir = .GlobalEnv, inherits = FALSE)) {
   local({
     args <- commandArgs(trailingOnly = FALSE)
@@ -77,14 +93,14 @@ run_ktpca_experiment <- function(datasets = DATASETS, run_dir = resolve_run_dir(
           Z_test_full <- proj$Z_test
           n_pos <- proj$n_pos
           selected <- select_d_from_spectrum(
-            eigvals_all, CEV_LIST,
+            eigvals_all, CER_LIST,
             eigvals_full = eigvals_all,
             trace_full = trace_kernel
           )
-          cev_result <- selected$cev_result
-          eigvals_pos <- cev_result$eigvals_pos
-          cpv_map <- selected$cpv_map
-          cev_at_tau <- selected$cev_at_tau
+          cer_result <- selected$cer_result
+          eigvals_pos <- cer_result$eigvals_pos
+          cer_map <- selected$cer_map
+          cer_at_tau <- selected$cer_at_tau
           K_max <- n_pos
           audit_fields <- spectrum_audit_fields(eigvals_all, "uncentered_kernel", trace_kernel)
           d_max <- selected$d_max
@@ -114,34 +130,34 @@ run_ktpca_experiment <- function(datasets = DATASETS, run_dir = resolve_run_dir(
               train_ratio = TRAIN_RATIO,
               m_train = prep$train_size,
               scaling = prep$scaling,
-              d_at_max_cpv = d_max,
-              p_features = prep$p,
-              d_over_p_limit = D_OVER_P_LIMIT,
-              components_excel = "columns_to_max_cpv",
+              d_at_max_cer = d_max,
+              n_variables = prep$p,
+              d_over_n_limit = D_OVER_P_LIMIT,
+              components_excel = "columns_to_max_cer",
               components_n_columns = d_max,
-              cev_at_tau = cev_at_tau
+              cer_at_tau = cer_at_tau
             ),
             audit_fields
           )
           ensure_dir(out_kernel_dir)
           save_kernel_spectrum_artifacts(
-            out_kernel_dir, eigvals_all, kernel_meta, cpv_map,
+            out_kernel_dir, eigvals_all, kernel_meta, cer_map,
             eigvals_full = eigvals_all
           )
           save_components_xlsx(
             Z_train_full, Z_test_full, prep$y_train, prep$y_test,
             file.path(out_kernel_dir, sprintf("KTPCA_kernel_result_%s_%s.xlsx", prep$id, k$short))
           )
-          for (tau in CEV_LIST) {
-            tau_info <- cev_at_tau[[tau_key(tau)]]
+          for (tau in CER_LIST) {
+            tau_info <- cer_at_tau[[tau_key(tau)]]
             d <- tau_info$d
             Z_train_d <- Z_train_full[, 1:d, drop = FALSE]
             Z_test_d <- Z_test_full[, 1:d, drop = FALSE]
-            cev_dir <- file.path(out_kernel_dir, paste0("cev_", tau))
-            ensure_dir(cev_dir)
+            cer_dir <- file.path(out_kernel_dir, paste0("cer_", tau))
+            ensure_dir(cer_dir)
             save_projected_csv(
               Z_train_d, Z_test_d, prep$y_train, prep$y_test,
-              file.path(cev_dir, "projected_data.csv")
+              file.path(cer_dir, "projected_data.csv")
             )
             metrics <- resolve_intrinsic_metrics(
               prep$X_train_scaled, Z_train_d, intrinsic_cfg(prep$id)
@@ -149,14 +165,14 @@ run_ktpca_experiment <- function(datasets = DATASETS, run_dir = resolve_run_dir(
             metrics_out <- c(
               list(
                 dataset = prep$id, method = "KTPCA", kernel = k_name,
-                kernel_short = k$short, cev_threshold = tau, d = d,
+                kernel_short = k$short, cer_threshold = tau, d = d,
                 K_max = K_max, rho2 = rho2_base,
                 sigma = if (k$family == "rbf") k$sigma else NA,
                 gamma = gamma_val,
                 intrinsic_scope = INTRINSIC_SCOPE,
                 train_ratio = TRAIN_RATIO,
                 scaling = prep$scaling,
-                p_features = prep$p, m_train = prep$train_size,
+                n_variables = prep$p, m_train = prep$train_size,
                 approximation_mode = "",
                 spectrum_policy = NA,
                 approximation_method = "exact",
@@ -164,20 +180,20 @@ run_ktpca_experiment <- function(datasets = DATASETS, run_dir = resolve_run_dir(
                 n_eigen_stored = audit_fields$n_eigen_stored,
                 stored_eigen_sum = audit_fields$stored_eigen_sum,
                 kernel_trace_coverage = audit_fields$kernel_trace_coverage,
-                cev_actual_stored = tau_info$cev_actual_stored,
-                cev_actual_full_positive = tau_info$cev_actual_full_positive,
-                cev_actual_full_trace = tau_info$cev_actual_full_trace
+                cer_actual_stored = tau_info$cer_actual_stored,
+                cer_actual_full_positive = tau_info$cer_actual_full_positive,
+                cer_actual_full_trace = tau_info$cer_actual_full_trace
               ),
               metrics
             )
-            save_json(metrics_out, file.path(cev_dir, "intrinsic_metrics.json"))
+            save_json(metrics_out, file.path(cer_dir, "intrinsic_metrics.json"))
             summary_rows[[length(summary_rows) + 1]] <- list(
               dataset = prep$id, method = "KTPCA", kernel = k$short,
-              cev = tau, n_components_keep = d,
+              cer = tau, n_components_keep = d,
               intrinsic_scope = INTRINSIC_SCOPE,
               n_samples_used = metrics$n_samples_used,
-              p_features = prep$p,
-              d_over_p = round(d / prep$p, 4),
+              n_variables = prep$p,
+              d_over_n = round(d / prep$p, 4),
               compression_ratio = round(d / prep$p, 4),
               mds_stress = metrics$mds_stress,
               rv_coefficient = metrics$rv_coefficient,
@@ -191,15 +207,15 @@ run_ktpca_experiment <- function(datasets = DATASETS, run_dir = resolve_run_dir(
               approximation_method = "exact",
               n_eigen_stored = audit_fields$n_eigen_stored,
               stored_eigen_sum = audit_fields$stored_eigen_sum,
-              cev_actual_stored = tau_info$cev_actual_stored,
-              cev_actual_full_positive = tau_info$cev_actual_full_positive,
-              cev_actual_full_trace = tau_info$cev_actual_full_trace,
+              cer_actual_stored = tau_info$cer_actual_stored,
+              cer_actual_full_positive = tau_info$cer_actual_full_positive,
+              cer_actual_full_trace = tau_info$cer_actual_full_trace,
               large_scale_approximation_method = metrics$large_scale_approximation_method,
               subsample_size_used = metrics$subsample_size_used,
               subsample_repeats = metrics$subsample_repeats,
               subsample_seeds = paste(metrics$subsample_seeds, collapse = ";")
             )
-            cat(sprintf("  [%s] KTPCA %s CEV=%.2f d=%d ✓\n", prep$id, k$short, tau, d))
+            cat(sprintf("  [%s] KTPCA %s CER=%.2f d=%d ✓\n", prep$id, k$short, tau, d))
           }
         }
       }, error = function(e) {

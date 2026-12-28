@@ -1,3 +1,11 @@
+# Author: Loi Ngo Thanh
+# Task:
+#   Convert an R gc() matrix into heap usage in MiB. Used by the runtime
+#   and peak-memory benchmark.
+#
+# Reads:  none.
+# Writes: none.
+
 gc_heap_mib <- function(gc_matrix, stat = c("used", "max")) {
   stat <- match.arg(stat)
   mb_cols <- which(colnames(gc_matrix) == "(Mb)")

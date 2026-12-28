@@ -1,11 +1,27 @@
-# Load the modular Layer A tree.
+# Author: Loi Ngo Thanh
+# Load the modular intrinsic DR tree.
 #
-# The folder may be named `r-src` (this repository) or `src` (standalone copy).
-# Run from the **project root** (the directory that contains `data/`).
+# Task:
+#   Locate this tree, load the required packages, and source every module
+#   used by PCA, KPCA, and KTPCA. Folder name may be `r-src` or `src`.
+#   Run from the project root (the directory that contains `data/`).
 #
 #   source("r-src/load_r_modules.R")
 #   source("src/load_r_modules.R")
 #   Rscript path/to/runner/experiment_kpca.R
+#
+# Reads:  R source files in this tree (config_dr.R, data/, preprocessing/,
+#         dr/, metric/, utils/, runner/).
+# Writes: none.
+#
+# Algorithm / I/O packages attached here (tree-level import; R modules:
+#   kernlab   kernel objects and kernelMatrix used by dr/kernels.R,
+#             dr/kpca.R, and dr/ktpca.R
+#   jsonlite  JSON artifacts and cached subsample indices
+#   readxl    governed .xlsx dataset tables
+#   openxlsx  variance and component workbooks
+# base::svd and base::eigen need no library() call.
+# stats::dist and stats::cor are attached by default in a normal R session.
 
 .r_modules_loading <- TRUE
 
