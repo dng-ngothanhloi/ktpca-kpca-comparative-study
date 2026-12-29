@@ -39,16 +39,16 @@ This distinction is non-negotiable.
 A dimensionality reduction method researched and defined by PGS.TS Đỗ Văn Thành.
 
 KTPCA applies kernel functions to **columns (variables)** of the data matrix
-\(\mathbf{X}\in\mathbb{R}^{m\times n}\), producing a kernel matrix
-\(\mathbf{K}\in\mathbb{R}^{n\times n}\). The letter T emphasises that the method
+$\mathbf{X}\in\mathbb{R}^{m\times n}$, producing a kernel matrix
+$\mathbf{K}\in\mathbb{R}^{n\times n}$. The letter T emphasises that the method
 does not rely on the kernel trick used by KPCA. KTPCA is not restricted to
 time series; it reduces any multivariate matrix.
 
 - **Full name**: Kernel-Based PCA
-- **Kernel entities**: columns of \(\mathbf{X}\)
-- **Kernel matrix**: \(\mathbf{K}\in\mathbb{R}^{n\times n}\)
-- **Factor scores**: \(\boldsymbol{\Omega}=\mathbf{X}_c\mathbf{E}\)
-- **Out-of-sample**: the same training mean and loading matrix \(\mathbf{E}\)
+- **Kernel entities**: columns of $\mathbf{X}$
+- **Kernel matrix**: $\mathbf{K}\in\mathbb{R}^{n\times n}$
+- **Factor scores**: $\boldsymbol{\Omega}=\mathbf{X}_c\mathbf{E}$
+- **Out-of-sample**: the same training mean and loading matrix $\mathbf{E}$
 
 ---
 
@@ -66,13 +66,11 @@ A data-dependent estimator of kernel scale computed from training data.
 
 ## CER (Cumulative Eigenvalue Ratio)
 
-The screening criterion used to select the retained dimension \(d\):
+The screening criterion used to select the retained dimension $d$:
 
-\[
-\mathrm{CER}(d)=\frac{\sum_{i=1}^{d}\lambda_i}{\sum_{i=1}^{n}\lambda_i}.
-\]
+$$\mathrm{CER}(d)=\frac{\sum_{i=1}^{d}\lambda_i}{\sum_{i=1}^{n}\lambda_i}.$$
 
-\(d\) is the smallest index whose CER reaches the fixed threshold (0.75 or 0.95).
+$d$ is the smallest index whose CER reaches the fixed threshold (0.75 or 0.95).
 Under the inner-product kernel PL1, KPCA and KTPCA recover the PCA spectrum,
 so CER coincides with the cumulative explained-variance ratio of PCA.
 CER thresholds are fixed and are not searched.
