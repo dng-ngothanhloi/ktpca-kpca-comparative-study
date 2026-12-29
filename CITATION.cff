@@ -3,8 +3,8 @@ message: "If you use this software, please cite it as below. Prefer the IEEE Acc
 title: "Dimensionality reduction performance of optimised kernel-based methods: a comparative study"
 abstract: >-
   Governed R and Python implementations of Kernel PCA (observation-space)
-  and Kernel-based Transform PCA (variable-space) for intrinsic
-  dimensionality-reduction evaluation. Kernels, CEV thresholds, train-only
+  and Kernel-Based PCA (variable-space) for intrinsic
+  dimensionality-reduction evaluation. Kernels, CER thresholds, train-only
   scaling, and rho-squared estimation are fixed; they are not a tuning surface.
 authors:
   - family-names: Do

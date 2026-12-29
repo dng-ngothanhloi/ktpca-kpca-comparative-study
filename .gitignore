@@ -48,6 +48,16 @@ vignettes/*.pdf
 .Renviron
 .env
 
+# Isolated VN30 environments
+src-cs-vn30/.venv/
+src-cs-vn30/renv/library/
+src-cs-vn30/renv/local/
+src-cs-vn30/renv/cellar/
+src-cs-vn30/renv/lock/
+src-cs-vn30/renv/python/
+src-cs-vn30/renv/sandbox/
+src-cs-vn30/renv/staging/
+
 # pkgdown site
 /docs/pkgdown/
 

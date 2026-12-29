@@ -1,8 +1,7 @@
 # Glossary
 
 This glossary defines the precise meaning of key terms used throughout
-the project to prevent ambiguity, misinterpretation, or unintended
-optimization by AI agents or human developers.
+the project.
 
 ---
 
@@ -35,21 +34,21 @@ This distinction is non-negotiable.
 
 ---
 
-## KTPCA (KTPCA: Kernel-based Time-series PCA/ Kernel-based Variable PCA)
+## KTPCA (Kernel-Based PCA)
 
 A dimensionality reduction method researched and defined by PGS.TS Đỗ Văn Thành.
 
-KTPCA applies kernel functions to **columns (features/variables)** of the data matrix,
-producing a kernel matrix K ∈ ℝ^{n×n} where n = number of variables. This is the
-core distinction from KPCA, which kernelizes rows (observations).
+KTPCA applies kernel functions to **columns (variables)** of the data matrix
+\(\mathbf{X}\in\mathbb{R}^{m\times n}\), producing a kernel matrix
+\(\mathbf{K}\in\mathbb{R}^{n\times n}\). The letter T emphasises that the method
+does not rely on the kernel trick used by KPCA. KTPCA is not restricted to
+time series; it reduces any multivariate matrix.
 
-- **Full name**: Kernel Trick Variable Principal Component Analysis
-- **Kernel entities**: columns of X (features treated as vectors over time)
-- **Kernel matrix**: K ∈ ℝ^{n×n} (n = number of variables)
-- **Factor scores**: Z = X_c · V_{N1} where V_{N1} = first N1 eigenvectors
-- **Out-of-sample**: Z_test = (X_test − μ_train) · W_train
-
-Source: KTPCA_Mathematical-And-Algorithms.md (PGS.TS Đỗ Văn Thành)
+- **Full name**: Kernel-Based PCA
+- **Kernel entities**: columns of \(\mathbf{X}\)
+- **Kernel matrix**: \(\mathbf{K}\in\mathbb{R}^{n\times n}\)
+- **Factor scores**: \(\boldsymbol{\Omega}=\mathbf{X}_c\mathbf{E}\)
+- **Out-of-sample**: the same training mean and loading matrix \(\mathbf{E}\)
 
 ---
 
@@ -65,11 +64,18 @@ A data-dependent estimator of kernel scale computed from training data.
 
 ---
 
-## CEV/CER (Cumulative Explained Variance/Cumulative Eigenvalue Ratio)
+## CER (Cumulative Eigenvalue Ratio)
 
-A descriptive intrinsic criterion used to select latent dimensionality.
+The screening criterion used to select the retained dimension \(d\):
 
-CEV/CER thresholds are fixed and MUST NOT be searched.
+\[
+\mathrm{CER}(d)=\frac{\sum_{i=1}^{d}\lambda_i}{\sum_{i=1}^{n}\lambda_i}.
+\]
+
+\(d\) is the smallest index whose CER reaches the fixed threshold (0.75 or 0.95).
+Under the inner-product kernel PL1, KPCA and KTPCA recover the PCA spectrum,
+so CER coincides with the cumulative explained-variance ratio of PCA.
+CER thresholds are fixed and are not searched.
 
 ---
 

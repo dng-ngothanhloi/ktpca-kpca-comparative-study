@@ -1,0 +1,18 @@
+# Locked R packages for src-cs-vn30.
+# Source: Thanh Do Van Windows dump, VN30 KTPCA-LSTM environment.
+# Human-readable pin list. The isolated R library is restored from
+# src-cs-vn30/renv.lock by renv::restore().
+#
+# Recommended OS (comment only, not a hard requirement):
+#   Windows 11 x64, R 4.5.1 ucrt, x86_64-w64-mingw32
+# This Mac recreation keeps the package versions and uses macOS.
+# LSTM forecasts are not guaranteed to match orignal-output across OS.
+#
+# Format: package version
+R 4.5.1
+readxl 1.6.0
+openxlsx 4.2.8.1
+kernlab 0.9.33
+keras3 1.5.1
+tensorflow 2.20.0
+reticulate 1.47.0

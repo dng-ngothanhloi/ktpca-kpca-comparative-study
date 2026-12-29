@@ -1,0 +1,7 @@
+# Locked Python packages for src-cs-vn30 LSTM steps.
+# Source: Thanh Do Van Windows dump, venv r-reticulate.
+# Interpreter lock: Python 3.12.6
+# Isolated environment: src-cs-vn30/.venv
+tensorflow==2.21.0
+keras==3.15.1
+numpy==2.5.4
